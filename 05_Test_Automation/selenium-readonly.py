@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+from pathlib import Path
 from urllib.request import urlopen
 
 from selenium import webdriver
@@ -24,6 +25,14 @@ driver_path = os.environ.get("SHOEMART_EDGE_DRIVER")
 service = Service(executable_path=driver_path) if driver_path else Service()
 driver = webdriver.Edge(options=options, service=service)
 wait = WebDriverWait(driver, 15)
+
+def capture(filename):
+    directory = os.environ.get("SHOEMART_SCREENSHOTS")
+    if directory:
+        path = Path(directory) / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if not driver.save_screenshot(str(path)):
+            raise OSError(f"Could not save {path.name}")
 
 
 def cards():
@@ -86,6 +95,7 @@ def cart_case():
     assert driver.find_element(By.CSS_SELECTOR, ".quantity-number").text == "1", "Expected quantity 1."
     price = format(product["price"], "g") if isinstance(product["price"], float) else str(product["price"])
     assert driver.find_element(By.CSS_SELECTOR, ".total-price").text == f"Total: ₹{price}", "Wrong cart total."
+    capture("SEL-03-original-catalog-cart.png")
     return "The selected shoe appeared once at quantity 1 and its catalog price."
 
 
@@ -95,6 +105,24 @@ def remove_case():
     driver.find_element(By.CSS_SELECTOR, ".remove-btn").click()
     wait.until(lambda _: driver.find_element(By.CSS_SELECTOR, ".empty-cart").text == "No items in cart")
     return "Removing the sole product restored the empty cart."
+
+
+def minimum_quantity_case():
+    if add_and_open_cart() is None:
+        return None
+    initial_total = driver.find_element(By.CSS_SELECTOR, ".total-price").text
+    wait.until(lambda _: not driver.find_elements(By.CSS_SELECTOR, ".top-message"))
+    driver.find_element(By.XPATH, "//div[contains(@class,'quantity-controls')]//button[normalize-space()='-']").click()
+    assert driver.find_element(By.CSS_SELECTOR, ".quantity-number").text == "1", "Expected quantity to stay at 1."
+    assert driver.find_element(By.CSS_SELECTOR, ".total-price").text == initial_total, "Cart total changed."
+    messages = driver.find_elements(By.CSS_SELECTOR, ".cart-message")
+    if messages:
+        wait.until(lambda _: messages[0].text.strip())
+    capture("SEL-05-original-catalog-minimum-quantity.png")
+    assert not any("Quantity Reduced" in message.text for message in messages), (
+        "The cart reported Quantity Reduced while the quantity stayed at 1 and the total was unchanged."
+    )
+    return "Quantity and total stayed the same without misleading feedback."
 
 
 failed = False
@@ -112,6 +140,7 @@ try:
         ("SEL-02", search_case),
         ("SEL-03", cart_case),
         ("SEL-04", remove_case),
+        ("SEL-05", minimum_quantity_case),
     ]:
         try:
             catalog_home()

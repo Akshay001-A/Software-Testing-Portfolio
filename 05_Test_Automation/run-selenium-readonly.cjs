@@ -22,9 +22,8 @@ async function readCatalog() {
   const { MongoClient } = serverDependency('mongodb');
   const mongo = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
   try {
-    const projection = { name: 1, brand: 1, category: 1, description: 1, price: 1, countInStock: 1 };
-    const catalog = await mongo.db().collection('products').find({}, { projection }).toArray();
-    return catalog.map((product) => ({ ...product, image: '/logo192.png' }));
+    const projection = { name: 1, brand: 1, category: 1, description: 1, price: 1, countInStock: 1, image: 1 };
+    return await mongo.db().collection('products').find({}, { projection }).toArray();
   } catch (error) {
     throw new Error('Original catalog read failed (' + error.name + '). Check the configured URI and MongoDB access.');
   } finally {
@@ -79,9 +78,6 @@ async function main() {
     const route = new URL(req.url, 'http://127.0.0.1').pathname;
     if (route === '/api/products') return send(res, 'application/json', JSON.stringify(catalog));
     if (route === '/api/orders/myorders') return send(res, 'application/json', '[]');
-    if (route === '/logo192.png') {
-      return send(res, 'image/png', fs.readFileSync(path.join(client, 'public', 'logo192.png')));
-    }
     if (route === '/') {
       return send(res, 'text/html; charset=utf-8', '<!doctype html><html lang="en"><meta charset="utf-8"><title>ShoeMart</title><div id="root"></div><script src="/index.js"></script></html>');
     }
