@@ -21,5 +21,17 @@
 
 - Prepare a test plan that defines the scope, test environment, and sample data for ShoeMart.
 - Design and execute test cases for catalog browsing, product details, and cart operations. Record the expected and actual results for each case.
-- Use Postman to verify the product list and product details APIs, and Selenium to automate adding a shoe to the cart and checking that it appears there.
+- Prepare Postman checks for the product catalog API and automate storefront and cart checks with React Testing Library.
 - Document reproducible defects and summarize the test execution results with supporting evidence.
+
+## Portfolio deliverables
+
+- [Module scope and test plan](01_Test_Plan/Test-Plan.md)
+- [Test cases](02_Test_Case_Design/Test-Cases.md)
+- [Test execution log](03_Test_Execution/Execution-Log.md)
+- [Defect report](04_Defect_Reports/SHM-001.md)
+- [Postman collection and test runners](05_Test_Automation/README.md)
+- [Test execution summary](06_Test_Reports/Execution-Summary.md)
+- [Screenshots](07_Screenshots/README.md)
+- [Conclusion](Conclusion.md)
+- [Faculty demo guide](06_Test_Reports/Faculty-Demo.md)

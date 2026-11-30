@@ -1,0 +1,8 @@
+{"id":"UI-01","status":"Pass","actual":"Both fixture cards displayed their brand, description, and price"}
+{"id":"UI-02","status":"Pass","actual":"Only Portfolio Runner remained visible"}
+{"id":"UI-03","status":"Pass","actual":"No product cards were displayed"}
+{"id":"UI-04","status":"Pass","actual":"One runner, quantity 1, total ₹1200"}
+{"id":"UI-05","status":"Pass","actual":"Quantity capped at 2, total ₹2400, stock warning displayed"}
+{"id":"UI-06","status":"Fail","actual":"Quantity was 1 and total was ₹1200, but the cart said: Portfolio Runner Quantity Reduced"}
+{"id":"UI-07","status":"Pass","actual":"No items in cart"}
+{"id":"UI-08","status":"Pass","actual":"Portfolio Walker had a disabled Out Of Stock button"}
