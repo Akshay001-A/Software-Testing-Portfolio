@@ -7,7 +7,6 @@ const path = require('node:path');
 
 const root = path.resolve(process.argv[2]);
 const fixture = require('../01_Test_Plan/products.fixture.json');
-const collection = require('../05_Test_Automation/ShoeMart.postman_collection.json');
 const tempRoot = fs.realpathSync(os.tmpdir());
 const temporary = fs.mkdtempSync(path.join(tempRoot, 'shoemart-portfolio-'));
 const children = [];
@@ -69,29 +68,44 @@ async function run() {
   backend.stdout.pipe(process.stdout);
   await apiReady(baseUrl);
 
-  const vars = Object.fromEntries(collection.variable.map(({ key, value }) => [key, value]));
-  vars.baseUrl = baseUrl;
-  const expected = [
-    (body) => assert.deepEqual(body.map((p) => p._id).sort(), [vars.runnerId, vars.walkerId].sort()),
-    (body) => assert.deepEqual([body._id, body.name, body.price, body.countInStock], [vars.runnerId, 'Portfolio Runner', 1200, 2]),
-    (body) => assert.deepEqual(body.map((p) => p._id), [vars.runnerId]),
-    (body) => assert.deepEqual(body, []),
-    (body) => assert.equal(body.message, 'Product not found'),
+  const [runnerId, walkerId, hikerId] = fixture.map((product) => product._id.$oid);
+  const productIds = (...ids) => (body) =>
+    assert.deepEqual(body.map(({ _id }) => _id).sort(), ids.sort());
+  const cases = [
+    ['API-01', '', productIds(runnerId, walkerId, hikerId)],
+    ['API-02', '/' + runnerId, (body) => {
+      assert.deepEqual([body._id, body.name, body.price, body.countInStock],
+        [runnerId, 'Portfolio Runner', 1200, 2]);
+    }],
+    ['API-03', '?keyword=rUnNeR', productIds(runnerId)],
+    ['API-04', '?keyword=shm-no-such-shoe', productIds()],
+    ['API-05', '/650000000000000000000099', (body) => {
+      assert.equal(body.message, 'Product not found');
+    }, 404],
+    ['API-06', '?brand=ShoeMart%20Test', productIds(runnerId, walkerId)],
+    ['API-07', '?category=Hiking', productIds(hikerId)],
+    ['API-08', '?keyword=runner&category=Running', productIds(runnerId)],
+    ['API-09', '?keyword=runner&category=Casual', productIds()],
+    ['API-10', '?brand=ShoeMart%20Test&category=Casual', productIds(walkerId)],
+    ['API-11', '?brand=Unlisted%20Brand', productIds()],
+    ['API-12', '/' + walkerId, (body) => {
+      assert.deepEqual([body._id, body.countInStock], [walkerId, 0]);
+    }],
   ];
-  for (const [index, item] of collection.item.entries()) {
-    const url = item.request.url.replace(/{{(\w+)}}/g, (_, key) => vars[key]);
-    const response = await fetch(url);
-    const body = await response.json();
+  for (const [id, suffix, check, expectedStatus = 200] of cases) {
+    let response;
     try {
-      assert.equal(response.status, index === 4 ? 404 : 200);
-      expected[index](body);
-      console.log(JSON.stringify({ id: item.name.split(' ')[0], status: 'Pass', http: response.status,
+      response = await fetch(baseUrl + '/api/products' + suffix);
+      assert.equal(response.status, expectedStatus);
+      const body = await response.json();
+      check(body);
+      console.log(JSON.stringify({ id, status: 'Pass', http: response.status,
         actual: Array.isArray(body) ? body.map(({ name }) => name) : body.message || {
           id: body._id, name: body.name, price: body.price, stock: body.countInStock,
         },
       }));
     } catch (error) {
-      console.log(JSON.stringify({ id: item.name.split(' ')[0], status: 'Fail', http: response.status, actual: error.message }));
+      console.log(JSON.stringify({ id, status: 'Fail', http: response?.status, actual: error.message }));
       process.exitCode = 1;
     }
   }

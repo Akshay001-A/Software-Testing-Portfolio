@@ -1,0 +1,300 @@
+{
+  "info": {
+    "name": "ShoeMart — Original Catalog (Read Only)",
+    "description": "Run all requests in order. The first request sets variables for the current run using the original product catalog. This collection makes GET requests only.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://shoemart-backend.onrender.com"
+    }
+  ],
+  "item": [
+    {
+      "name": "PM-01 Load catalog",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const products = pm.response.json();",
+              "pm.test('Catalog contains products and required fields', () => {",
+              "  pm.expect(products).to.be.an('array').that.is.not.empty;",
+              "  products.forEach(p => {",
+              "    pm.expect(p._id).to.match(/^[a-f0-9]{24}$/i);",
+              "    pm.expect(p.name).to.be.a('string');",
+              "    pm.expect(p.brand).to.be.a('string');",
+              "    pm.expect(p.category).to.be.a('string');",
+              "    pm.expect(p.price).to.be.a('number');",
+              "    pm.expect(p.countInStock).to.be.a('number');",
+              "  });",
+              "});",
+              "const sample = products.find(p => /[A-Za-z]{3,}/.test(p.name) && p.brand && p.category);",
+              "if (!sample) throw new Error('The catalog needs a product with a searchable name, brand, and category.');",
+              "const keyword = sample.name.match(/[A-Za-z]{3,}/)[0].toUpperCase();",
+              "const absent = 'shoemart-postman-unlisted-category';",
+              "const categories = [...new Set(products.map(p => p.category))];",
+              "const missingCategory = categories.find(category => !products.some(p => p.category === category && p.name.toLowerCase().includes(keyword.toLowerCase()))) || absent;",
+              "const missingId = ['000000000000000000000000', '000000000000000000000001'].find(id => !products.some(p => p._id === id));",
+              "const stockExample = products.find(p => p.countInStock === 0) || sample;",
+              "pm.variables.set('catalogSnapshot', JSON.stringify(products.map(({_id,name,brand,category,price,countInStock}) => ({_id,name,brand,category,price,countInStock}))));",
+              "pm.variables.set('sampleId', sample._id);",
+              "pm.variables.set('stockId', stockExample._id);",
+              "pm.variables.set('missingId', missingId);",
+              "pm.variables.set('keyword', encodeURIComponent(keyword));",
+              "pm.variables.set('brand', encodeURIComponent(sample.brand));",
+              "pm.variables.set('category', encodeURIComponent(sample.category));",
+              "pm.variables.set('conflictingCategory', encodeURIComponent(missingCategory));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-02 Get product details",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{sampleId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const catalog = JSON.parse(pm.variables.get(\"catalogSnapshot\"));",
+              "const product = pm.response.json();",
+              "const sample = catalog.find(p => p._id === pm.variables.get(\"sampleId\"));",
+              "pm.test(\"ID, name, price, and stock match the catalog\", () => {",
+              "  pm.expect([product._id, product.name, product.price, product.countInStock]).to.eql([sample._id, sample.name, sample.price, sample.countInStock]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-03 Search with mixed case",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?keyword={{keyword}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const catalog = JSON.parse(pm.variables.get(\"catalogSnapshot\"));",
+              "const expected = catalog.filter(p => p.name.toLowerCase().includes(decodeURIComponent(pm.variables.get(\"keyword\")).toLowerCase())).map(p => p._id).sort();",
+              "pm.test(\"Search matches the catalog names\", () => {",
+              "  pm.expect(pm.response.json().map(p => p._id).sort()).to.eql(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-04 Search for an unknown keyword",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?keyword=shoemartpostmanunlistedkeyword"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Unmatched search returns an empty list', () => pm.expect(pm.response.json()).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-05 Get a missing product",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{missingId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test('Missing product message is correct', () => pm.expect(pm.response.json().message).to.equal('Product not found'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-06 Filter by brand",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?brand={{brand}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const catalog = JSON.parse(pm.variables.get(\"catalogSnapshot\"));",
+              "const expected = catalog.filter(p => p.brand === decodeURIComponent(pm.variables.get(\"brand\"))).map(p => p._id).sort();",
+              "pm.test(\"Only catalog products with this brand are returned\", () => {",
+              "  pm.expect(pm.response.json().map(p => p._id).sort()).to.eql(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-07 Filter by category",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?category={{category}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const catalog = JSON.parse(pm.variables.get(\"catalogSnapshot\"));",
+              "const expected = catalog.filter(p => p.category === decodeURIComponent(pm.variables.get(\"category\"))).map(p => p._id).sort();",
+              "pm.test(\"Only catalog products in this category are returned\", () => {",
+              "  pm.expect(pm.response.json().map(p => p._id).sort()).to.eql(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-08 Combine keyword and category",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?keyword={{keyword}}&category={{category}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const catalog = JSON.parse(pm.variables.get(\"catalogSnapshot\"));",
+              "const expected = catalog.filter(p => p.name.toLowerCase().includes(decodeURIComponent(pm.variables.get(\"keyword\")).toLowerCase()) && p.category === decodeURIComponent(pm.variables.get(\"category\"))).map(p => p._id).sort();",
+              "pm.test(\"Results match both the keyword and the category\", () => {",
+              "  pm.expect(pm.response.json().map(p => p._id).sort()).to.eql(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-09 Combine conflicting filters",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?keyword={{keyword}}&category={{conflictingCategory}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Conflicting filters return an empty list', () => pm.expect(pm.response.json()).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-10 Combine brand and category",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?brand={{brand}}&category={{category}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const catalog = JSON.parse(pm.variables.get(\"catalogSnapshot\"));",
+              "const expected = catalog.filter(p => p.brand === decodeURIComponent(pm.variables.get(\"brand\")) && p.category === decodeURIComponent(pm.variables.get(\"category\"))).map(p => p._id).sort();",
+              "pm.test(\"Results match both the brand and the category\", () => {",
+              "  pm.expect(pm.response.json().map(p => p._id).sort()).to.eql(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-11 Filter by an unknown brand",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?brand=shoemartpostmanunlistedbrand"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test('Unknown brand returns an empty list', () => pm.expect(pm.response.json()).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PM-12 Verify stock in product details",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{stockId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const catalog = JSON.parse(pm.variables.get(\"catalogSnapshot\"));",
+              "const detail = pm.response.json();",
+              "const product = catalog.find(p => p._id === pm.variables.get(\"stockId\"));",
+              "pm.test(\"Product ID and stock match the catalog listing\", () => {",
+              "  pm.expect([detail._id, detail.countInStock]).to.eql([product._id, product.countInStock]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

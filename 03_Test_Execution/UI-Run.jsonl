@@ -1,4 +1,4 @@
-{"id":"UI-01","status":"Pass","actual":"Both fixture cards displayed their brand, description, and price"}
+{"id":"UI-01","status":"Pass","actual":"All three fixture cards displayed their brand, description, and price"}
 {"id":"UI-02","status":"Pass","actual":"Only Portfolio Runner remained visible"}
 {"id":"UI-03","status":"Pass","actual":"No product cards were displayed"}
 {"id":"UI-04","status":"Pass","actual":"One runner, quantity 1, total ₹1200"}
@@ -6,3 +6,13 @@
 {"id":"UI-06","status":"Fail","actual":"Quantity was 1 and total was ₹1200, but the cart said: Portfolio Runner Quantity Reduced"}
 {"id":"UI-07","status":"Pass","actual":"No items in cart"}
 {"id":"UI-08","status":"Pass","actual":"Portfolio Walker had a disabled Out Of Stock button"}
+{"id":"UI-09","status":"Pass","actual":"Brand search showed only Portfolio Hiker"}
+{"id":"UI-10","status":"Pass","actual":"Category search showed only Portfolio Walker"}
+{"id":"UI-11","status":"Pass","actual":"Clearing an unmatched search restored all three cards"}
+{"id":"UI-12","status":"Pass","actual":"Minus reduced the quantity from 2 to 1 and the total to ₹1200"}
+{"id":"UI-13","status":"Pass","actual":"Two adds produced one cart row with quantity 2 and total ₹2400"}
+{"id":"UI-14","status":"Fail","actual":"The third add kept quantity at 2 and total at ₹2400, but the storefront said: Portfolio Runner Added To Cart 🛒"}
+{"id":"UI-15","status":"Pass","actual":"Two products totaled ₹2700; removing the runner left the hiker at ₹1500"}
+{"id":"UI-16","status":"Pass","actual":"COD confirmation showed ₹1200; Cancel closed it and preserved the cart"}
+{"id":"UI-17","status":"Pass","actual":"Latest stock dropped to 1; checkout showed a stock warning and kept confirmation closed"}
+{"id":"UI-18","status":"Pass","actual":"Checkout showed Stock Check Failed and preserved the cart"}

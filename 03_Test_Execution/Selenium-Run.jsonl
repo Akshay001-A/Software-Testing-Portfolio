@@ -1,0 +1,4 @@
+{"id":"SEL-01","status":"Pass","actual":"Rendered 18 catalog cards matching the original MongoDB snapshot."}
+{"id":"SEL-02","status":"Pass","actual":"Mixed-case search returned the matching products. Clearing it restored the catalog."}
+{"id":"SEL-03","status":"Pass","actual":"The selected shoe appeared once at quantity 1 and its catalog price."}
+{"id":"SEL-04","status":"Pass","actual":"Removing the sole product restored the empty cart."}

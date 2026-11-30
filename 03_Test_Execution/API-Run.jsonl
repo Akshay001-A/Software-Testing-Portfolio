@@ -1,5 +1,12 @@
-{"id":"API-01","status":"Pass","http":200,"actual":["Portfolio Runner","Portfolio Walker"]}
+{"id":"API-01","status":"Pass","http":200,"actual":["Portfolio Walker","Portfolio Runner","Portfolio Hiker"]}
 {"id":"API-02","status":"Pass","http":200,"actual":{"id":"650000000000000000000001","name":"Portfolio Runner","price":1200,"stock":2}}
 {"id":"API-03","status":"Pass","http":200,"actual":["Portfolio Runner"]}
 {"id":"API-04","status":"Pass","http":200,"actual":[]}
 {"id":"API-05","status":"Pass","http":404,"actual":"Product not found"}
+{"id":"API-06","status":"Pass","http":200,"actual":["Portfolio Walker","Portfolio Runner"]}
+{"id":"API-07","status":"Pass","http":200,"actual":["Portfolio Hiker"]}
+{"id":"API-08","status":"Pass","http":200,"actual":["Portfolio Runner"]}
+{"id":"API-09","status":"Pass","http":200,"actual":[]}
+{"id":"API-10","status":"Pass","http":200,"actual":["Portfolio Walker"]}
+{"id":"API-11","status":"Pass","http":200,"actual":[]}
+{"id":"API-12","status":"Pass","http":200,"actual":{"id":"650000000000000000000002","name":"Portfolio Walker","price":800,"stock":0}}
